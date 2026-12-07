@@ -88,7 +88,28 @@ function getAllDownloads() {
   return downloads;
 }
 
-type Tab = "users" | "certificates" | "quizzes" | "roleplays" | "downloads" | "content";
+type Tab = "users" | "certificates" | "placements" | "quizzes" | "roleplays" | "downloads" | "content";
+
+type PlacementRow = {
+  id: string;
+  user_id: string;
+  trainee_name: string;
+  trainee_email: string;
+  role_title: string;
+  client_name: string | null;
+  engagement_type: string;
+  status: string;
+  status_message: string | null;
+  admin_note: string | null;
+  trainee_note: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+const PLACEMENT_STAGES = [
+  "shared", "interested", "declined", "submitted",
+  "interviewing", "offer", "placed", "closed",
+] as const;
 
 type CertificateRow = {
   id: string;
@@ -127,6 +148,24 @@ export default function AdminPage() {
   const [roleBusy, setRoleBusy] = useState<string | null>(null);
   const [roleNote, setRoleNote] = useState<string | null>(null);
 
+  const [placements, setPlacements] = useState<PlacementRow[]>([]);
+  const [placementBusy, setPlacementBusy] = useState(false);
+  const [placementNote, setPlacementNote] = useState<string | null>(null);
+  const [showSendForm, setShowSendForm] = useState(false);
+  const [form, setForm] = useState({
+    userId: "",
+    roleTitle: "",
+    clientName: "",
+    engagementType: "direct_hire",
+    description: "",
+    responsibilities: "",
+    schedule: "",
+    compensation: "",
+    location: "",
+    statusMessage: "",
+    adminNote: "",
+  });
+
   const quizzes = getAllQuizzes();
   const roleplays = getAllRolePlays();
   const downloads = getAllDownloads();
@@ -157,10 +196,65 @@ export default function AdminPage() {
     }
   }, []);
 
+  const fetchPlacements = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/placements");
+      const data = await res.json();
+      if (res.ok) setPlacements(data.placements || []);
+    } catch {
+      // the tab shows an empty state rather than breaking the panel
+    }
+  }, []);
+
   useEffect(() => {
     fetchUsers();
     fetchCertificates();
-  }, [fetchUsers, fetchCertificates]);
+    fetchPlacements();
+  }, [fetchUsers, fetchCertificates, fetchPlacements]);
+
+  async function sendPlacement(e: React.FormEvent) {
+    e.preventDefault();
+    setPlacementBusy(true);
+    setPlacementNote(null);
+    try {
+      const res = await fetch("/api/admin/placements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      setPlacementNote(data.message || data.error);
+      if (res.ok) {
+        setForm((f) => ({
+          ...f,
+          roleTitle: "", clientName: "", description: "", responsibilities: "",
+          schedule: "", compensation: "", location: "", statusMessage: "", adminNote: "",
+        }));
+        setShowSendForm(false);
+        await fetchPlacements();
+      }
+    } catch {
+      setPlacementNote("That didn't go through. Try again.");
+    } finally {
+      setPlacementBusy(false);
+    }
+  }
+
+  async function movePlacement(placementId: string, status: string) {
+    setPlacementBusy(true);
+    try {
+      const res = await fetch("/api/admin/placements", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ placementId, status }),
+      });
+      const data = await res.json();
+      setPlacementNote(data.message || data.error);
+      if (res.ok) await fetchPlacements();
+    } finally {
+      setPlacementBusy(false);
+    }
+  }
 
   async function decideCertificate(certificateId: string, action: "approve" | "revoke") {
     setCertBusy(certificateId);
@@ -270,6 +364,11 @@ export default function AdminPage() {
       id: "certificates",
       label: "Certificates",
       count: certificates.filter((c) => c.status === "pending").length,
+    },
+    {
+      id: "placements",
+      label: "Placements",
+      count: placements.filter((p) => p.status === "interested").length,
     },
     { id: "quizzes", label: "Quizzes", count: quizzes.length },
     { id: "roleplays", label: "Role Plays", count: roleplays.length },
@@ -800,6 +899,217 @@ export default function AdminPage() {
                 </table>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ─── Placements Tab ─── */}
+        {activeTab === "placements" && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl border border-surface-dim overflow-hidden">
+              <div className="px-5 py-4 border-b border-surface-dim flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="font-semibold text-ink">Send a role to someone</h2>
+                  <p className="text-sm text-muted mt-1">
+                    It lands on their Placement page straight away. They see everything
+                    except your private note, and answer yes or no themselves.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowSendForm((v) => !v)}
+                  className="shrink-0 rounded-lg bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-700"
+                >
+                  {showSendForm ? "Cancel" : "New opportunity"}
+                </button>
+              </div>
+
+              {showSendForm && (
+                <form onSubmit={sendPlacement} className="px-5 py-5 space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Who</span>
+                      <select
+                        required
+                        value={form.userId}
+                        onChange={(e) => setForm({ ...form, userId: e.target.value })}
+                        className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="">Choose a trainee…</option>
+                        {users.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.full_name || u.email} {u.full_name ? `· ${u.email}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Type of role</span>
+                      <select
+                        value={form.engagementType}
+                        onChange={(e) => setForm({ ...form, engagementType: e.target.value })}
+                        className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="direct_hire">Direct client hire</option>
+                        <option value="outsourced">Outsourced role</option>
+                        <option value="contract">Contract</option>
+                        <option value="trial">Paid trial</option>
+                      </select>
+                    </label>
+
+                    <label className="block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Role title</span>
+                      <input
+                        required
+                        value={form.roleTitle}
+                        onChange={(e) => setForm({ ...form, roleTitle: e.target.value })}
+                        placeholder="Acquisitions Cold Caller"
+                        className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                        Client <span className="font-normal normal-case">(optional)</span>
+                      </span>
+                      <input
+                        value={form.clientName}
+                        onChange={(e) => setForm({ ...form, clientName: e.target.value })}
+                        placeholder="Leave blank to keep it unnamed"
+                        className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">What the job is</span>
+                    <textarea
+                      required
+                      rows={4}
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder="A US property investor needs a cold caller for their seller pipeline…"
+                      className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm resize-y"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                      What they&apos;d be doing <span className="font-normal normal-case">(optional)</span>
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={form.responsibilities}
+                      onChange={(e) => setForm({ ...form, responsibilities: e.target.value })}
+                      placeholder="150-200 dials a day from a provided list. Qualify and hand off to acquisitions…"
+                      className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm resize-y"
+                    />
+                  </label>
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {([
+                      ["schedule", "Hours", "9am–5pm EST, Mon–Fri"],
+                      ["compensation", "Pay", "$600/mo + bonus"],
+                      ["location", "Location", "Remote (US client)"],
+                    ] as const).map(([key, label, ph]) => (
+                      <label key={key} className="block">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</span>
+                        <input
+                          value={form[key]}
+                          onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                          placeholder={ph}
+                          className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm"
+                        />
+                      </label>
+                    ))}
+                  </div>
+
+                  <label className="block">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                      A line for them <span className="font-normal normal-case">(optional, shown on their page)</span>
+                    </span>
+                    <input
+                      value={form.statusMessage}
+                      onChange={(e) => setForm({ ...form, statusMessage: e.target.value })}
+                      placeholder="Client wants to speak to two people this week — say yes by Thursday."
+                      className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                      Private note <span className="font-normal normal-case">(never shown to the trainee)</span>
+                    </span>
+                    <input
+                      value={form.adminNote}
+                      onChange={(e) => setForm({ ...form, adminNote: e.target.value })}
+                      placeholder="Client pays 40% margin. Second choice if Tolu says no."
+                      className="mt-1.5 w-full rounded-lg border border-surface-dim bg-white px-3 py-2 text-sm"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={placementBusy}
+                    className="rounded-lg bg-purple-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-purple-700 disabled:opacity-60"
+                  >
+                    {placementBusy ? "Sending…" : "Send to trainee"}
+                  </button>
+                </form>
+              )}
+
+              {placementNote && (
+                <p className="px-5 pb-4 text-sm text-purple-700">{placementNote}</p>
+              )}
+            </div>
+
+            {/* Everything sent so far */}
+            <div className="bg-white rounded-xl border border-surface-dim overflow-hidden">
+              <div className="px-5 py-4 border-b border-surface-dim">
+                <h2 className="font-semibold text-ink">Pipeline</h2>
+                <p className="text-sm text-muted mt-1">
+                  Change a stage and the trainee&apos;s page updates with it.
+                </p>
+              </div>
+
+              {placements.length === 0 ? (
+                <p className="px-5 py-10 text-sm text-muted text-center">
+                  Nothing sent yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-surface-dim">
+                  {placements.map((p) => (
+                    <div key={p.id} className="px-5 py-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink">{p.role_title}</p>
+                          <p className="text-xs text-muted mt-0.5">
+                            {p.trainee_name || p.trainee_email}
+                            {p.client_name ? ` · ${p.client_name}` : ""}
+                          </p>
+                        </div>
+                        <select
+                          value={p.status}
+                          disabled={placementBusy}
+                          onChange={(e) => movePlacement(p.id, e.target.value)}
+                          className="shrink-0 rounded-lg border border-surface-dim bg-white px-2.5 py-1.5 text-xs"
+                        >
+                          {PLACEMENT_STAGES.map((st) => (
+                            <option key={st} value={st}>
+                              {st.charAt(0).toUpperCase() + st.slice(1)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {p.admin_note && (
+                        <p className="mt-2 text-xs text-muted italic">
+                          Private: {p.admin_note}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

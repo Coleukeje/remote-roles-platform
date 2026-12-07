@@ -2160,43 +2160,6 @@ export const curriculum: Week[] = [
             meetingNote: "The instructor video is shown and discussed during the training meeting.",
           },
           {
-            id: "w2d4-youtube",
-            title: "YouTube Cold Call Analysis — Flip With Rick",
-            duration: "15 min",
-            type: "youtube",
-            description: "Watch a real cold call from Flip With Rick. Active watching — pause, analyze, and identify what works.",
-            heroImage: "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?w=1200&h=600&fit=crop&q=80",
-            content: [
-              { type: "heading", level: 1, text: "Live Cold Call Analysis" },
-              { type: "paragraph", text: "Watch this live cold call recording and analyze it using everything you've learned — the call anatomy, DISC types, and objection handling." },
-              { type: "divider" },
-              { type: "heading", level: 2, text: "While Watching" },
-              { type: "list", style: "check", items: [
-                "Pause after the opening — did they go straight to business?",
-                "Identify the seller's DISC personality type",
-                "Note how objections are handled",
-                "Watch for rapport-building moments",
-                "Pay attention to the close — was it strong?"
-              ] },
-              { type: "divider" },
-              { type: "heading", level: 2, text: "After Watching" },
-              { type: "list", style: "numbered", items: [
-                "What did the caller do well? List 3 things.",
-                "What could they have done better? List 2 things.",
-                "What DISC type was the seller? How would you have adjusted?",
-                "Would you have closed differently? How?"
-              ] },
-              { type: "callout", style: "pro-tip", content: "Pause the video after each phase of the call and write down your observations before moving on. Active watching beats passive watching every time." }
-            ] as RichContentBlock[],
-            videos: [
-              {
-                title: "Flip With Rick — Live Cold Call Roleplay",
-                url: "https://www.youtube.com/watch?v=k9MxPRxnmJQ",
-                description: "A live cold call roleplay from Flip With Rick — analyze the approach, objection handling, and close.",
-              },
-            ],
-          },
-          {
             id: "w2d4-workbook",
             title: "Cold Calling Workbook — Build Your Opener",
             duration: "10 min",

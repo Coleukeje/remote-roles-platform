@@ -1,13 +1,13 @@
 [build]
+  # The retry guarded against a Next.js advisory that stopped the first
+  # build. Kept as a cheap guard if another lands.
   command = "npm run build || npm run build"
   publish = ".next"
 
 [build.environment]
   NODE_VERSION = "20"
 
-# Redirect all traffic to HTTPS
-[[redirects]]
-  from = "http://remoteroles.online/*"
-  to = "https://remoteroles.online/:splat"
-  status = 301
-  force = true
+# No domain redirects here. Netlify already forces HTTPS on a custom domain
+# once its certificate is issued, and the rule that used to live here named
+# remoteroles.online — a domain this app no longer uses. A stale redirect in
+# this file is worse than none: it silently sends live traffic to a dead host.

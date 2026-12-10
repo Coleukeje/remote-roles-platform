@@ -88,6 +88,14 @@ function getAllDownloads() {
   return downloads;
 }
 
+type InviteResult = { email: string; ok: boolean; status: string; message: string };
+type InviteFeedback = {
+  success?: string;
+  error?: string;
+  results?: InviteResult[];
+  rejected?: string[];
+};
+
 type Tab = "users" | "certificates" | "placements" | "quizzes" | "roleplays" | "downloads" | "content";
 
 type PlacementRow = {
@@ -139,7 +147,7 @@ export default function AdminPage() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [inviteLoading, setInviteLoading] = useState(false);
-  const [inviteResult, setInviteResult] = useState<{ success?: string; error?: string } | null>(null);
+  const [inviteResult, setInviteResult] = useState<InviteFeedback | null>(null);
 
   const [certificates, setCertificates] = useState<CertificateRow[]>([]);
   const [certBusy, setCertBusy] = useState<string | null>(null);
@@ -335,17 +343,25 @@ export default function AdminPage() {
       const res = await fetch("/api/admin/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: inviteEmail, name: inviteName }),
+        body: JSON.stringify({ emails: inviteEmail, name: inviteName }),
       });
       const data = await res.json();
 
       if (!res.ok) {
         setInviteResult({ error: data.error });
       } else {
-        setInviteResult({ success: data.message });
-        setInviteEmail("");
-        setInviteName("");
-        fetchUsers(); // Refresh user list
+        setInviteResult({
+          success: data.message,
+          results: data.results,
+          rejected: data.rejected,
+        });
+        // Keep the box filled when some failed, so the list can be fixed
+        // and resent rather than retyped from scratch.
+        if (!data.results?.some((r: InviteResult) => !r.ok)) {
+          setInviteEmail("");
+          setInviteName("");
+        }
+        fetchUsers();
       }
     } catch {
       setInviteResult({ error: "Failed to invite user" });
@@ -743,36 +759,36 @@ export default function AdminPage() {
               </div>
 
               <p className="text-sm text-muted mb-4">
-                Sends an invite email with full access. They choose their own
-                password when they open it — nothing for you to pass on.
+                One address or a whole cohort. Each person gets full access and
+                chooses their own password — nothing for you to pass on.
               </p>
 
               <form onSubmit={handleInvite} className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Email Address
+                    Email addresses
                   </label>
-                  <input
-                    type="email"
+                  <textarea
                     required
+                    rows={6}
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-surface-dim rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    placeholder="trainee@example.com"
+                    className="w-full px-3 py-2 border border-surface-dim rounded-lg text-sm font-mono resize-y focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    placeholder={"ada@example.com\nBola Ade <bola@example.com>\nchidi@example.com, dapo@example.com"}
                   />
+                  <p className="text-[11px] text-muted mt-1.5">
+                    One per line, or pasted from a sheet. Names are picked up
+                    when written as <span className="font-mono">Name &lt;email&gt;</span>.
+                    Duplicates are ignored. Up to 100 at a time.
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
-                    Full Name (optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={inviteName}
-                    onChange={(e) => setInviteName(e.target.value)}
-                    className="w-full px-3 py-2 border border-surface-dim rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    placeholder="John Doe"
-                  />
-                </div>
+
+                {inviteEmail.trim() && (
+                  <p className="text-[11px] text-purple-700 bg-purple-50 px-3 py-2 rounded-lg">
+                    {(inviteEmail.match(/[^\s<>,;"']+@[^\s<>,;"']+\.[^\s<>,;"']+/g) || []).length}{" "}
+                    address(es) detected
+                  </p>
+                )}
 
                 {inviteResult?.error && (
                   <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
@@ -788,6 +804,34 @@ export default function AdminPage() {
                   </div>
                 )}
 
+                {/* Per-address outcome. With a cohort, "sent 38 of 40" is
+                    useless unless you can see which two missed. */}
+                {inviteResult?.results && inviteResult.results.length > 1 && (
+                  <div className="max-h-52 overflow-y-auto rounded-lg border border-surface-dim divide-y divide-surface-dim">
+                    {inviteResult.results.map((r) => (
+                      <div key={r.email} className="flex items-start gap-2 px-3 py-2">
+                        <span className={`mt-0.5 text-xs ${r.ok ? "text-green-600" : "text-red-600"}`}>
+                          {r.ok ? "✓" : "✕"}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-ink break-all">{r.email}</p>
+                          {!r.ok && <p className="text-[11px] text-red-600">{r.message}</p>}
+                          {r.ok && r.status === "relinked" && (
+                            <p className="text-[11px] text-muted">Existing account — sent a fresh link</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {inviteResult?.rejected && inviteResult.rejected.length > 0 && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 px-3 py-2 rounded-lg">
+                    Couldn&apos;t read {inviteResult.rejected.length} line(s):{" "}
+                    <span className="font-mono">{inviteResult.rejected.slice(0, 4).join(" · ")}</span>
+                  </p>
+                )}
+
                 <div className="flex gap-2 pt-2">
                   <button
                     type="button"
@@ -801,7 +845,7 @@ export default function AdminPage() {
                     disabled={inviteLoading}
                     className="flex-1 py-2.5 text-xs font-bold text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-60 transition-colors"
                   >
-                    {inviteLoading ? "Inviting..." : "Send Invite"}
+                    {inviteLoading ? "Sending…" : "Send invitations"}
                   </button>
                 </div>
               </form>

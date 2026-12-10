@@ -180,7 +180,8 @@ export default function Sidebar() {
         </div>
 
         {/* ─── Quick nav ─── */}
-        <div className="rr-quick rr-quick-3">
+        {/* Four links, so a 2x2 grid rather than a cramped single row. */}
+        <div className="rr-quick rr-quick-2">
           <Link
             href="/training"
             onClick={close}
@@ -194,6 +195,13 @@ export default function Sidebar() {
             className={pathname === "/certificate" ? "on" : ""}
           >
             Certificate
+          </Link>
+          <Link
+            href="/profile"
+            onClick={close}
+            className={pathname === "/profile" ? "on" : ""}
+          >
+            Profile
           </Link>
           <Link
             href="/placements"

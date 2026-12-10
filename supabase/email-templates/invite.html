@@ -1,57 +1,135 @@
-<!-- Remote Roles Hub — "Invite user". Supabase → Authentication → Emails.
-     Short on purpose: this is an invitation, not a brochure. -->
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5F3FA;margin:0;padding:32px 12px;">
-  <tr><td align="center">
-    <table width="480" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;width:100%;background:#FFFFFF;border-radius:14px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<!--
+Remote Roles Hub - Supabase > Authentication > Emails > "Invite user".
+This is the one the cohort receives. Subject: Your training platform access is ready
+-->
+<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Your training platform access is ready</title>
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
+<style>
+  /* Dark mode. Apple Mail, Outlook.com and iOS honour this; clients that
+     ignore it keep the light palette, which is the design of record. */
+  @media (prefers-color-scheme: dark) {
+    .rr-page   { background:#120B20 !important; }
+    .rr-card   { background:#1A1230 !important; }
+    .rr-h1     { color:#F6F3FC !important; }
+    .rr-body   { color:#C9C0DC !important; }
+    .rr-muted  { color:#9A92AE !important; }
+    .rr-hair   { border-color:#2D2345 !important; }
+    .rr-codebox{ background:#231840 !important; border-color:#3A2C5C !important; }
+    .rr-code   { color:#D8C7FF !important; }
+    .rr-panel  { background:#231840 !important; }
+    .rr-link   { color:#C4A8FF !important; }
+  }
+  /* Phones */
+  @media only screen and (max-width:600px) {
+    .rr-pad    { padding-left:26px !important; padding-right:26px !important; }
+    .rr-h1     { font-size:23px !important; }
+    .rr-code   { font-size:27px !important; letter-spacing:7px !important; }
+    .rr-btn a  { display:block !important; }
+  }
+  a { color:#7C3AED; }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#F4F1FA;">
 
-      <tr>
-        <td align="center" style="background:#1C0A38;padding:26px 32px;">
-          <img src="https://remoteroles.online/brand/rr-logo-email.png"
-               width="52" height="52" alt="Remote Roles Hub"
-               style="display:block;border:0;border-radius:12px;">
-          <div style="color:#FFFFFF;font-size:13px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;padding-top:12px;">
-            Remote&nbsp;Roles&nbsp;Hub
-          </div>
-        </td>
-      </tr>
+<!-- Inbox preview line. Hidden in the email itself; this is the grey text
+     the reader sees next to the subject before they open anything. -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">
+  Set a password and your Remote Roles Hub training access goes live.&#8203;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;
+</div>
 
-      <tr>
-        <td style="padding:32px 32px 0 32px;">
-          <h1 style="margin:0 0 12px 0;font-size:21px;line-height:1.35;color:#1C0A38;font-weight:700;">
-            You've been invited to the Remote Roles Hub training platform
-          </h1>
-          <p style="margin:0 0 26px 0;font-size:15px;line-height:1.6;color:#443A58;">
-            Create your password and your access is live.
-          </p>
-        </td>
-      </tr>
+<table role="presentation" class="rr-page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F1FA;margin:0;padding:0;">
+<tr><td align="center" style="padding:36px 12px;">
 
-      <tr>
-        <td style="padding:0 32px;">
-          <table cellpadding="0" cellspacing="0" border="0">
-            <tr><td style="background:#7C3AED;border-radius:10px;">
-              <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 26px;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;">
-                Create your password
-              </a>
-            </td></tr>
-          </table>
-        </td>
-      </tr>
+<table role="presentation" class="rr-card" width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;box-shadow:0 1px 3px rgba(28,10,56,0.07);">
 
-      <tr>
-        <td style="padding:22px 32px 30px 32px;">
-          <p style="margin:0 0 14px 0;font-size:12.5px;line-height:1.6;color:#6B6280;">
-            Sent to <strong style="color:#443A58;">{{ .Email }}</strong>. The link works once.
-            If the button doesn't open, paste this in your browser:<br>
-            <span style="color:#7C3AED;word-break:break-all;">{{ .ConfirmationURL }}</span>
-          </p>
-          <p style="margin:0;padding-top:14px;border-top:1px solid #EDE8F7;font-size:11.5px;line-height:1.6;color:#948BA8;">
-            Remote Roles Hub · remoteroles.online<br>
-            Not expecting this? Ignore it and nothing happens.
-          </p>
-        </td>
-      </tr>
+  <!-- Masthead -->
+  <tr><td align="center" style="background:#1C0A38;background-image:linear-gradient(135deg,#1C0A38 0%,#2E1159 100%);padding:30px 32px 26px 32px;">
+    <img src="https://app.remoteroleshub.com/brand/rr-logo-email.png" width="46" height="46" alt="Remote Roles Hub"
+         style="display:block;border:0;border-radius:11px;outline:none;text-decoration:none;">
+    <div style="color:#FFFFFF;font-size:12px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;padding-top:13px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+      Remote&nbsp;Roles&nbsp;Hub
+    </div>
+  </td></tr>
 
+  <tr><td class="rr-pad" style="padding:34px 40px 0 40px;">
+    <div class="rr-muted" style="font-size:10.5px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#7C3AED;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+      You're in
+    </div>
+  </td></tr>
+
+  <tr><td class="rr-pad" style="padding:12px 40px 0 40px;">
+    <h1 class="rr-h1" style="margin:0;font-size:25px;line-height:1.3;color:#1C0A38;font-weight:700;letter-spacing:-0.015em;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+      Your training platform access is ready
+    </h1>
+    <p class="rr-body" style="margin:14px 0 0 0;font-size:15.5px;line-height:1.65;color:#453A5C;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+      Set a password below and your access goes live straight away &mdash; the full curriculum, your flashcards and quizzes, your certificate, and the Placement tab where roles are sent to you.
+    </p>
+  </td></tr>
+
+  <tr><td class="rr-pad" style="padding:28px 40px 0 40px;">
+    <!--[if mso]>
+    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word"
+                 href="{{ .ConfirmationURL }}" style="height:48px;v-text-anchor:middle;width:200px;"
+                 arcsize="22%" stroke="f" fillcolor="#7C3AED">
+      <w:anchorlock/>
+      <center style="color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;">Set your password</center>
+    </v:roundrect>
+    <![endif]-->
+    <!--[if !mso]><!-->
+    <table role="presentation" class="rr-btn" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+      <tr><td align="left">
+        <a href="{{ .ConfirmationURL }}"
+           style="display:inline-block;background:#7C3AED;border-radius:11px;padding:15px 30px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;mso-hide:all;">
+          Set your password
+        </a>
+      </td></tr>
+    </table>
+    <!--<![endif]-->
+  </td></tr>
+
+  <tr><td class="rr-pad" style="padding:28px 40px 0 40px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td class="rr-panel" style="background:#F7F4FD;border-radius:12px;padding:18px 20px;">
+        <p class="rr-muted" style="margin:0;font-size:13px;line-height:1.7;color:#6B6280;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+          <strong style="color:#1C0A38;">First thing to do once you're in:</strong> open
+          <strong style="color:#1C0A38;">Profile</strong> in the sidebar and fill it out.
+          That profile is what our placement team puts in front of clients.
+        </p>
+      </td></tr>
     </table>
   </td></tr>
+
+  <tr><td class="rr-pad" style="padding:24px 40px 0 40px;">
+    <p class="rr-muted" style="margin:0;font-size:12.5px;line-height:1.65;color:#6B6280;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+      Sent to <strong style="color:#453A5C;">{{ .Email }}</strong>. The link works once. If the button doesn't open, paste this into your browser:<br>
+      <a href="{{ .ConfirmationURL }}" class="rr-link" style="color:#7C3AED;word-break:break-all;text-decoration:none;">{{ .ConfirmationURL }}</a>
+    </p>
+  </td></tr>
+
+  <tr><td style="height:30px;line-height:30px;font-size:0;">&nbsp;</td></tr>
+
+  <!-- Footer -->
+  <tr><td class="rr-pad" style="padding:0 40px 34px 40px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td class="rr-hair" style="border-top:1px solid #EBE5F7;padding-top:18px;">
+        <p class="rr-muted" style="margin:0;font-size:11.5px;line-height:1.65;color:#9A92AE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+          Remote Roles Hub &middot; <a href="https://remoteroleshub.com" class="rr-link" style="color:#9A92AE;text-decoration:none;">remoteroleshub.com</a><br>
+          Not expecting this? Ignore it and nothing happens.
+        </p>
+      </td></tr>
+    </table>
+  </td></tr>
+
 </table>
+</td></tr>
+</table>
+</body>
+</html>

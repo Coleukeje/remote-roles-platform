@@ -1,50 +1,75 @@
-# Email templates
+# Supabase auth emails
 
-Supabase sends these. Paste each file into
-**Supabase → Authentication → Emails**, into the matching template.
+Six templates, one per entry under **Supabase → Authentication → Emails**.
+Open each one, paste the whole file into the HTML box, set the subject line
+listed below, and save.
 
-| File | Supabase template | When it sends |
-|------|-------------------|---------------|
-| `invite.html` | Invite user | A new trainee is invited from the staff panel |
-| `reset-password.html` | Reset password | A password reset, and re-invites — the invite API falls back to a reset link when the account already exists |
+| File | Supabase template | Subject line to set |
+|---|---|---|
+| `confirm-signup.html` | Confirm sign up | Confirm your email address |
+| `invite.html` | Invite user | Your training platform access is ready |
+| `magic-link.html` | Magic link or OTP | Your sign-in link |
+| `change-email.html` | Change email address | Confirm your new email address |
+| `reset-password.html` | Reset password | Set a new password |
+| `reauthentication.html` | Reauthentication | Your verification code |
 
-Set the subject lines too, above the body:
+## Before the templates can be edited
 
-- Invite user: **You're in — your Remote Roles Hub place is confirmed**
-- Reset password: **Set your Remote Roles Hub password**
+Free-tier projects on Supabase's built-in sender can't edit these templates,
+and that sender only delivers to project-team addresses at 2 messages/hour.
+Connect custom SMTP first, under **Authentication → Emails → SMTP Settings**:
 
-## Before these are worth sending
+| Field | Value |
+|---|---|
+| Sender email | `careers@remoteroleshub.com` |
+| Sender name | `Remote Roles Hub` |
+| Host | `smtp.hostinger.com` |
+| Port | `465` (or `587` if 465 throws an encryption error) |
+| Username | `careers@remoteroleshub.com` — the full address |
+| Password | that mailbox's password |
 
-Supabase's built-in sender is rate-limited to a handful of emails an hour
-and sends from a Supabase address, which lands in spam often enough to
-matter. Connect a real sender first:
+Then raise **Authentication → Rate Limits → emails sent per hour**. Turning on
+custom SMTP lifts the cap from 2/hour to 30/hour, which is still below a full
+cohort.
 
-1. Create an account with a transactional provider (Resend is the easiest).
-2. Add its SPF, DKIM and DMARC records to `remoteroles.online` DNS.
-3. Supabase → Project Settings → Authentication → SMTP Settings. Enter the
-   provider's host, port, username and password, and set the sender to
-   something like `hello@remoteroles.online` with sender name
-   `Remote Roles Hub`.
-4. Send yourself an invite and check it does not land in spam.
+## Template variables
 
-Until step 3 is done these templates still render — they just go out from
-Supabase's address, slowly.
+Supabase substitutes these. Each template only uses what its own flow provides:
 
-## Variables
+- `{{ .ConfirmationURL }}` — the action link. **Not available in Reauthentication.**
+- `{{ .Token }}` — the 6-digit code.
+- `{{ .Email }}` — the recipient. Not used in Reauthentication.
+- `{{ .NewEmail }}` — Change email address only.
 
-`{{ .ConfirmationURL }}` is the link, `{{ .Email }}` is the recipient.
-Supabase fills both in. Don't rename them.
+`reauthentication.html` therefore has no button, because there is no link to
+put on one.
 
-## The logo
+## How these are built
 
-Both templates load the logo from
-`https://remoteroles.online/brand/rr-logo-email.png` — a 160px copy kept in
-`public/brand/` specifically for email, so nothing heavy is being pulled
-into an inbox.
+Table layout with inline styles, which is what email clients actually render.
+On top of that:
 
-That URL only resolves once the site is deployed at that domain. Until
-then, point it at the Netlify address instead:
-`https://rrh-training.netlify.app/brand/rr-logo-email.png`
+- **Preheader** — the hidden line the inbox shows next to the subject.
+  Without it, clients pull the first words of the body, which looks sloppy.
+- **Dark mode** — a `prefers-color-scheme` block recolours the card for Apple
+  Mail, iOS and Outlook.com. Clients that ignore it keep the light palette.
+- **Outlook buttons** — a VML `roundrect` for Outlook on Windows, which
+  ignores padding and border-radius on an anchor, with the normal anchor for
+  everything else.
+- **Plain-text fallback link** under every button, for clients that strip them.
 
-Either way the email reads correctly with images off — mail clients block
-them by default, and the alt text carries the wordmark.
+## Logo
+
+`https://app.remoteroleshub.com/brand/rr-logo-email.png`, served from the
+training platform. It must stay reachable or the masthead shows a broken
+image — the file lives at `public/brand/rr-logo-email.png` in this repo.
+
+Do **not** point it at `remoteroleshub.com`; the marketing site doesn't serve
+that path and the image 404s.
+
+## Deliverability
+
+Sending through Hostinger's SMTP from `careers@remoteroleshub.com` means SPF
+and DKIM need to be published on `remoteroleshub.com`. Hostinger treats those
+as manual configuration. Send one invite to yourself and confirm it lands in
+the inbox rather than spam before inviting a cohort.

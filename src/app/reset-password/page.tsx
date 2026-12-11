@@ -28,12 +28,34 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    let settled = false;
+
+    const settle = (user: { last_sign_in_at?: string | null } | null) => {
+      if (settled) return;
+      settled = true;
       setHasSession(!!user);
       // An invited account has never signed in under its own password.
       setIsNewUser(!!user && !user.last_sign_in_at);
       setChecking(false);
+    };
+
+    // A recovery link delivers its session in the URL fragment, which the
+    // client parses after mount. Asking for the user straight away can
+    // therefore come back empty on a perfectly good link, so listen for
+    // the sign-in event as well and only give up after it has had time.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) settle(session.user);
     });
+
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) return settle(user);
+      setTimeout(async () => {
+        const { data } = await supabase.auth.getUser();
+        settle(data.user);
+      }, 2000);
+    });
+
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {

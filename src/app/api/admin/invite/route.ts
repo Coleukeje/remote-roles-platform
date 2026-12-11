@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStaffUser } from "@/lib/staff";
 import { NextRequest } from "next/server";
@@ -97,7 +97,7 @@ async function inviteOne(
     // can't be re-invited (the account exists) and has no password — so
     // send a fresh set-password link instead of failing.
     const { error: linkError } = await anon.auth.resetPasswordForEmail(email, {
-      redirectTo: `${origin}/auth/callback?next=/reset-password`,
+      redirectTo: `${origin}/reset-password`,
     });
 
     return {
@@ -112,7 +112,7 @@ async function inviteOne(
 
   const { data: newUser, error: createError } =
     await admin.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${origin}/auth/callback?next=/reset-password`,
+      redirectTo: `${origin}/reset-password`,
       data: { full_name: name || "", must_set_password: true },
     });
 
@@ -180,7 +180,13 @@ export async function POST(request: NextRequest) {
     }
 
     const admin = createAdminClient();
-    const anon = await createClient();
+    // Same reasoning as the admin client: the recovery link is minted here
+    // and opened elsewhere, so it must not be a PKCE link.
+    const anon = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, flowType: "implicit" } },
+    );
 
     // Sequential, not parallel. The mail provider rate-limits per hour and
     // firing forty at once is the fastest way to get the rest rejected.

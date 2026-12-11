@@ -10,7 +10,14 @@ import { NextResponse, type NextRequest } from "next/server";
  * /verify is the certificate check an employer follows from a CV. Putting a
  * login wall in front of it would defeat the point of printing the link.
  */
-const PUBLIC_PATHS = ["/api/paystack/webhook", "/verify"];
+const PUBLIC_PATHS = [
+  "/api/paystack/webhook",
+  "/verify",
+  // A recovery link carries its session in the URL fragment, which never
+  // reaches the server. Gating this path on a cookie would bounce every
+  // invited person to /login before their browser could read the token.
+  "/reset-password",
+];
 
 export async function updateSession(request: NextRequest) {
   if (PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p))) {

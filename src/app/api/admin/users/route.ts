@@ -125,3 +125,96 @@ export async function PATCH(request: NextRequest) {
     );
   }
 }
+
+/**
+ * DELETE: remove a user outright — auth record and profile.
+ *
+ * This is irreversible and there is no undo, so the guards matter more
+ * than the convenience. The caller must pass the account's own email as
+ * `confirmEmail`; a mistyped or stale row id then deletes nothing rather
+ * than the wrong person.
+ */
+export async function DELETE(request: NextRequest) {
+  try {
+    const staff = await getStaffUser();
+    if (!staff) return Response.json({ error: "Unauthorized" }, { status: 403 });
+
+    const { userId, confirmEmail, force } = await request.json();
+    if (!userId || !confirmEmail) {
+      return Response.json(
+        { error: "A user and a confirming email address are both required." },
+        { status: 400 },
+      );
+    }
+
+    const admin = createAdminClient();
+
+    const { data: target } = await admin
+      .from("profiles")
+      .select("id, email, full_name, role, access_level, payment_status")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (!target) {
+      return Response.json({ error: "No such user." }, { status: 404 });
+    }
+
+    // The typed address must match the row being deleted. This is what
+    // stops a stale list or a misclick taking out the wrong account.
+    if ((target.email ?? "").toLowerCase() !== String(confirmEmail).toLowerCase()) {
+      return Response.json(
+        { error: "That email doesn't match this account. Nothing was deleted." },
+        { status: 400 },
+      );
+    }
+
+    if (userId === staff.id) {
+      return Response.json(
+        { error: "You can't delete your own account." },
+        { status: 400 },
+      );
+    }
+
+    if (target.role === "admin") {
+      return Response.json(
+        { error: "Demote this admin to trainee first, then delete." },
+        { status: 400 },
+      );
+    }
+
+    // Someone who paid has a receipt and possibly a certificate. Deleting
+    // them loses both, so it takes a deliberate second pass.
+    if (target.payment_status === "paid" && !force) {
+      return Response.json(
+        {
+          error:
+            "This account has paid. Deleting it loses their payment record and certificate. Re-send with force to go ahead.",
+          requiresForce: true,
+        },
+        { status: 409 },
+      );
+    }
+
+    // Deleting the auth user cascades to every table keyed on auth.users.
+    const { error: authError } = await admin.auth.admin.deleteUser(userId);
+    if (authError) {
+      return Response.json({ error: authError.message }, { status: 500 });
+    }
+
+    // The profile row usually goes with it; clear any remainder so a
+    // deleted address can be invited again cleanly.
+    await admin.from("profiles").delete().eq("id", userId);
+
+    console.info(
+      `User deleted: ${target.email} (${userId}) by ${staff.id} at ${new Date().toISOString()}`,
+    );
+
+    return Response.json({
+      success: true,
+      deleted: { email: target.email, name: target.full_name },
+    });
+  } catch (error) {
+    console.error("Admin delete error:", error);
+    return Response.json({ error: "Failed to delete user" }, { status: 500 });
+  }
+}

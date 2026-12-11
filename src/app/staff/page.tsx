@@ -148,6 +148,11 @@ export default function AdminPage() {
   const [inviteName, setInviteName] = useState("");
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteResult, setInviteResult] = useState<InviteFeedback | null>(null);
+  const [deleteFor, setDeleteFor] = useState<string | null>(null);
+  const [deleteTyped, setDeleteTyped] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteNeedsForce, setDeleteNeedsForce] = useState(false);
 
   const [certificates, setCertificates] = useState<CertificateRow[]>([]);
   const [certBusy, setCertBusy] = useState<string | null>(null);
@@ -367,6 +372,35 @@ export default function AdminPage() {
       setInviteResult({ error: "Failed to invite user" });
     } finally {
       setInviteLoading(false);
+    }
+  }
+
+  async function handleDelete(userId: string, email: string, force = false) {
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, confirmEmail: email, force }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setDeleteError(data.error ?? "Couldn't delete that account.");
+        setDeleteNeedsForce(Boolean(data.requiresForce));
+        return;
+      }
+
+      setDeleteFor(null);
+      setDeleteTyped("");
+      setDeleteNeedsForce(false);
+      setSelected(null);
+      fetchUsers();
+    } catch {
+      setDeleteError("Couldn't delete that account. Check your connection.");
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -733,6 +767,85 @@ export default function AdminPage() {
                         {new Date(selectedUser.created_at).toLocaleDateString()}
                       </span>
                     </div>
+                  </div>
+
+                  {/* Deleting is permanent, so it sits apart from the
+                      everyday controls and asks for the address in full. */}
+                  <div className="mt-6 pt-4 border-t border-surface-dim">
+                    {deleteFor !== selectedUser.id ? (
+                      <button
+                        onClick={() => {
+                          setDeleteFor(selectedUser.id);
+                          setDeleteTyped("");
+                          setDeleteError(null);
+                          setDeleteNeedsForce(false);
+                        }}
+                        className="w-full py-2 text-[11px] font-bold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+                      >
+                        Delete this account
+                      </button>
+                    ) : (
+                      <div>
+                        <p className="text-[11px] font-bold text-red-600 mb-1">
+                          Permanently delete this account
+                        </p>
+                        <p className="text-[11px] text-muted leading-relaxed mb-2">
+                          Their progress, certificate and profile go with it. This
+                          cannot be undone. Type{" "}
+                          <span className="font-mono text-ink break-all">
+                            {selectedUser.email}
+                          </span>{" "}
+                          to confirm.
+                        </p>
+                        <input
+                          value={deleteTyped}
+                          onChange={(e) => setDeleteTyped(e.target.value)}
+                          placeholder="Type the email address"
+                          className="w-full px-2.5 py-2 border border-surface-dim rounded-lg text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-red-400"
+                        />
+
+                        {deleteError && (
+                          <p className="mt-2 text-[11px] text-red-600 bg-red-50 px-2.5 py-2 rounded-lg leading-relaxed">
+                            {deleteError}
+                          </p>
+                        )}
+
+                        <div className="flex gap-2 mt-3">
+                          <button
+                            onClick={() => {
+                              setDeleteFor(null);
+                              setDeleteTyped("");
+                              setDeleteError(null);
+                              setDeleteNeedsForce(false);
+                            }}
+                            className="flex-1 py-2 text-[11px] font-bold text-muted bg-surface-dim rounded-lg hover:bg-surface-dim/80"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleDelete(
+                                selectedUser.id,
+                                deleteTyped.trim(),
+                                deleteNeedsForce,
+                              )
+                            }
+                            disabled={
+                              deleteBusy ||
+                              deleteTyped.trim().toLowerCase() !==
+                                (selectedUser.email ?? "").toLowerCase()
+                            }
+                            className="flex-1 py-2 text-[11px] font-bold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            {deleteBusy
+                              ? "Deleting…"
+                              : deleteNeedsForce
+                                ? "Delete anyway"
+                                : "Delete"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

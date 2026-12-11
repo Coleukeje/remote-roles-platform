@@ -51,7 +51,12 @@ export default function ResetPasswordPage() {
 
     setSaving(true);
     const supabase = createClient();
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    // Clearing the flag in the same call as the password keeps the two
+    // from drifting apart: no password is ever set without releasing them.
+    const { error: updateError } = await supabase.auth.updateUser({
+      password,
+      data: { must_set_password: false },
+    });
     setSaving(false);
 
     if (updateError) {

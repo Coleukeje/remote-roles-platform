@@ -69,5 +69,26 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // An invite link grants a session before a password exists. Without this
+  // hold, someone can click the link, wander into the app, never choose a
+  // password, and be locked out once the session lapses — the account now
+  // exists, so signing up again fails with "user already registered".
+  //
+  // The flag rides in the JWT, so this costs no database round trip. It is
+  // set when the invite goes out and cleared the moment they save.
+  const owesPassword = user?.user_metadata?.must_set_password === true;
+  const path = request.nextUrl.pathname;
+  const exempt =
+    path.startsWith("/reset-password") ||
+    path.startsWith("/auth") ||
+    path.startsWith("/api");
+
+  if (user && owesPassword && !exempt) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/reset-password";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   return supabaseResponse;
 }

@@ -86,6 +86,13 @@ async function inviteOne(
         .eq("id", existing.id);
     }
 
+    // Mark them as still owing a password. The proxy holds anyone carrying
+    // this flag on /reset-password, so a link that gets half-used can't
+    // leave someone inside the app with no way back in later.
+    await admin.auth.admin.updateUserById(existing.id, {
+      user_metadata: { must_set_password: true },
+    });
+
     // Invite links expire. Someone invited last week who never opened it
     // can't be re-invited (the account exists) and has no password — so
     // send a fresh set-password link instead of failing.
@@ -106,7 +113,7 @@ async function inviteOne(
   const { data: newUser, error: createError } =
     await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${origin}/auth/callback?next=/reset-password`,
-      data: { full_name: name || "" },
+      data: { full_name: name || "", must_set_password: true },
     });
 
   if (createError) {

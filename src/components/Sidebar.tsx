@@ -64,6 +64,8 @@ export default function Sidebar() {
   const [userName, setUserName] = useState("Trainee");
   const [userEmail, setUserEmail] = useState("");
   const [userInitial, setUserInitial] = useState("T");
+  const [userPhoto, setUserPhoto] = useState<string | null>(null);
+  const [userHeadline, setUserHeadline] = useState("");
   const [hasFullAccess, setHasFullAccess] = useState(true);
   const [doneLessons, setDoneLessons] = useState<Set<string>>(new Set());
 
@@ -77,6 +79,23 @@ export default function Sidebar() {
       setUserName(name);
       setUserEmail(user.email || "");
       setUserInitial(name.charAt(0).toUpperCase());
+
+      // Photo and headline come from the trainee profile, so the rail
+      // shows the same face and one-liner that HR sees in the Talent Pool.
+      supabase
+        .from("trainee_profiles")
+        .select("full_name, headline, photo_url")
+        .eq("user_id", user.id)
+        .maybeSingle()
+        .then(({ data: tp }) => {
+          if (!tp) return;
+          if (tp.full_name) {
+            setUserName(tp.full_name);
+            setUserInitial(tp.full_name.charAt(0).toUpperCase());
+          }
+          setUserHeadline(tp.headline || "");
+          setUserPhoto(tp.photo_url || null);
+        });
 
       // Which lessons are finished — drives every tick and the spine fill.
       const { data: rows } = await supabase
@@ -359,24 +378,47 @@ export default function Sidebar() {
         </a>
 
         <div className="rr-foot">
-          <span className="rr-av">{userInitial}</span>
-          <span className="rr-foot-t">
-            <b>{userName}</b>
-            <i>{userEmail}</i>
-          </span>
-          <form action={signOut}>
-            <button type="submit" title="Sign out" className="rr-out">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path
-                  d="M6 2H4a2 2 0 00-2 2v8a2 2 0 002 2h2M10.5 11.5L14 8l-3.5-3.5M14 8H6"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+          <Link
+            href="/profile"
+            onClick={close}
+            className={`rr-me ${pathname === "/profile" ? "on" : ""}`}
+            title="View and edit your profile"
+          >
+            <span className="rr-av">
+              {userPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={userPhoto} alt={userName} />
+              ) : (
+                userInitial
+              )}
+              <em className="rr-dot" aria-hidden />
+            </span>
+            <span className="rr-foot-t">
+              <b>{userName}</b>
+              {userHeadline ? (
+                <i>{userHeadline}</i>
+              ) : (
+                <i className="rr-add">+ Add a headline to your profile</i>
+              )}
+            </span>
+          </Link>
+          <div className="rr-foot-actions">
+            <Link href="/profile" onClick={close} className="rr-pbtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
               </svg>
-            </button>
-          </form>
+              Profile
+            </Link>
+            <form action={signOut}>
+              <button type="submit" title={`Sign out of ${userEmail}`} className="rr-pbtn rr-out">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden>
+                  <path d="M6 2H4a2 2 0 00-2 2v8a2 2 0 002 2h2M10.5 11.5L14 8l-3.5-3.5M14 8H6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Log out
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
     </>
@@ -475,12 +517,27 @@ const rrStyles = `
 .rr-site{display:flex;align-items:center;gap:7px;margin:0 14px 10px;padding:9px 11px;border-radius:10px;
   font-size:12px;color:var(--rr-text-3);text-decoration:none;border:1px solid var(--rr-line);transition:.15s}
 .rr-site:hover{color:var(--rr-text);background:var(--rr-ink-2)}
-.rr-foot{border-top:1px solid var(--rr-line);padding:12px 16px;display:flex;align-items:center;gap:10px}
-.rr-av{width:32px;height:32px;flex:none;border-radius:50%;background:linear-gradient(135deg,#A855F7,#6D28D9);
-  display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;font-family:var(--font-display),sans-serif}
+.rr-foot{border-top:1px solid var(--rr-line);padding:12px;display:flex;flex-direction:column;gap:9px}
+.rr-me{display:flex;align-items:center;gap:11px;padding:10px;border-radius:14px;text-decoration:none;
+  background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(124,58,237,.05));border:1px solid var(--rr-line);
+  transition:border-color .15s,background .15s,transform .15s}
+.rr-me:hover,.rr-me.on{border-color:var(--rr-violet-dim);background:linear-gradient(135deg,rgba(168,85,247,.26),rgba(124,58,237,.10))}
+.rr-me:hover{transform:translateY(-1px)}
+.rr-av{position:relative;width:42px;height:42px;flex:none;border-radius:50%;background:linear-gradient(135deg,#A855F7,#6D28D9);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;font-family:var(--font-display),sans-serif;
+  box-shadow:0 0 0 2px var(--rr-ink),0 0 0 3.5px rgba(168,85,247,.65)}
+.rr-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.rr-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--rr-done);border:2px solid var(--rr-ink)}
 .rr-foot-t{flex:1;min-width:0}
-.rr-foot-t b{display:block;font-size:12.5px;color:var(--rr-text);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rr-foot-t i{display:block;font-style:normal;font-size:10.5px;color:var(--rr-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rr-out{background:none;border:0;cursor:pointer;color:var(--rr-text-3);padding:6px;border-radius:8px}
-.rr-out:hover{color:#F87171}
+.rr-foot-t b{display:block;font-size:13px;color:var(--rr-text);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr-foot-t i{display:block;font-style:normal;font-size:11px;line-height:1.35;color:var(--rr-text-2);margin-top:2px;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rr-foot-t i.rr-add{color:var(--rr-violet)}
+.rr-foot-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rr-foot-actions form{display:contents}
+.rr-pbtn{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border-radius:10px;font-size:11.5px;font-weight:700;line-height:1;font-family:inherit;
+  color:var(--rr-text);background:var(--rr-ink-2);border:1px solid var(--rr-line);cursor:pointer;text-decoration:none;transition:all .15s}
+.rr-pbtn:hover{background:var(--rr-ink-3);border-color:var(--rr-violet-dim)}
+.rr-out{color:var(--rr-text-2)}
+.rr-out:hover{color:#F87171;border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.08)}
 `;

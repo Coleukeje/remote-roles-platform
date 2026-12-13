@@ -385,12 +385,14 @@ export default function Sidebar() {
             title="View and edit your profile"
           >
             <span className="rr-av">
+              <span className="rr-av-in">
               {userPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={userPhoto} alt={userName} />
               ) : (
                 userInitial
               )}
+              </span>
               <em className="rr-dot" aria-hidden />
             </span>
             <span className="rr-foot-t">
@@ -523,11 +525,13 @@ const rrStyles = `
   transition:border-color .15s,background .15s,transform .15s}
 .rr-me:hover,.rr-me.on{border-color:var(--rr-violet-dim);background:linear-gradient(135deg,rgba(168,85,247,.26),rgba(124,58,237,.10))}
 .rr-me:hover{transform:translateY(-1px)}
-.rr-av{position:relative;width:42px;height:42px;flex:none;border-radius:50%;background:linear-gradient(135deg,#A855F7,#6D28D9);
-  display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;font-family:var(--font-display),sans-serif;
-  box-shadow:0 0 0 2px var(--rr-ink),0 0 0 3.5px rgba(168,85,247,.65)}
-.rr-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-.rr-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--rr-done);border:2px solid var(--rr-ink)}
+.rr-av{position:relative;width:46px;height:46px;flex:none;border-radius:50%;padding:2px;
+  background:conic-gradient(from 210deg,#C084FC,#7C3AED,#A855F7,#C084FC);box-shadow:0 4px 14px rgba(124,58,237,.35);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;font-family:var(--font-display),sans-serif}
+.rr-av-in{width:100%;height:100%;border-radius:50%;overflow:hidden;border:2px solid var(--rr-ink-2);
+  background:linear-gradient(135deg,#A855F7,#6D28D9);display:flex;align-items:center;justify-content:center}
+.rr-av-in img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.rr-dot{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:var(--rr-done);border:2.5px solid var(--rr-ink-2);z-index:1}
 .rr-foot-t{flex:1;min-width:0}
 .rr-foot-t b{display:block;font-size:13px;color:var(--rr-text);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rr-foot-t i{display:block;font-style:normal;font-size:11px;line-height:1.35;color:var(--rr-text-2);margin-top:2px;

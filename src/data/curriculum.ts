@@ -1199,7 +1199,6 @@ export const curriculum: Week[] = [
           "Complete the real estate fundamentals workbook",
           "Pass the 10-question real estate quiz",
           "Build your first deal using the 'Build the Deal' exercise",
-          "Learn how to use GPT AI for independent practice",
         ],
         lessons: [
           {
@@ -1240,13 +1239,13 @@ export const curriculum: Week[] = [
             title: "Real Estate Investing Basics — Slide Deck",
             duration: "20 min",
             type: "slides",
-            description: "10 slides covering the fundamentals of real estate investing — from deal flow to key terminology.",
+            description: "14 slides covering the fundamentals of real estate investing — from deal flow to key terminology.",
             heroImage: "https://images.unsplash.com/photo-1560520653-9e0e4c89eb11?w=1200&h=600&fit=crop&q=80",
             content: [
               { type: "heading", level: 1, text: "Real Estate Investing Basics" },
-              { type: "paragraph", text: "10 slides covering the fundamentals — from what real estate investing is, through the wholesaling model, to key terminology and what success looks like." },
+              { type: "paragraph", text: "14 slides covering the fundamentals — markets and property classes, investing strategies, who the players are, the process end to end, and the vocabulary you need on a call." },
               { type: "stats", items: [
-                { value: "10", label: "Slides", icon: "📊" },
+                { value: "14", label: "Slides", icon: "📊" },
                 { value: "$5K–$20K", label: "Typical Assignment Fee", icon: "💰" },
                 { value: "7", label: "Pipeline Stages", icon: "📈" }
               ] },
@@ -1570,37 +1569,6 @@ export const curriculum: Week[] = [
               { type: "callout", style: "pro-tip", content: "Discuss with your trainer: What questions would you have asked James to qualify this deal? Think about all 4 pillars — Motivation, Timeline, Condition, and Price." }
             ] as RichContentBlock[],
             meetingNote: "The Build the Deal exercise is done as a group activity during the physical session.",
-          },
-          {
-            id: "w2d1-sales-trainer-ai",
-            title: "Sales Trainer AI — Your Practice Partner",
-            duration: "15 min",
-            type: "reading",
-            description: "A Remote Roles training tool you can run anytime. Set it up once, then practise difficult calls on demand.",
-            heroImage: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=1200&h=600&fit=crop&q=80",
-            content: [
-              { type: "heading", level: 1, text: "Sales Trainer AI" },
-              { type: "paragraph", text: "This is a Remote Roles training tool, built for you and added to the programme. It plays the seller so you can practise without burning a real lead — and unlike a classmate, it will be as difficult as you ask it to be, at two in the morning, as many times as you want." },
-              { type: "callout", style: "key-takeaway", title: "What it's actually for", content: "Generating situations you haven't met yet. An angry landlord, a grieving son, someone who has already had four calls this week. You can spin up a complicated scenario in seconds and run it until you stop fumbling it." },
-              { type: "divider" },
-              { type: "heading", level: 2, text: "Open it" },
-              { type: "paragraph", text: "https://chatgpt.com/g/g-6812824395448191bae198e3bcd81465-sales-trainer-ai-prompt" },
-              { type: "callout", style: "pro-tip", title: "Pin it so you never hunt for that link again", content: "Open the link while signed in to ChatGPT. On desktop, click the chat name at the top of the conversation and choose Keep in sidebar — it then sits in your left-hand sidebar permanently. On mobile, tap the three dots at the top right and choose Keep in sidebar. Do this once, today, in the session. People who skip it never come back to the tool." },
-              { type: "divider" },
-              { type: "heading", level: 2, text: "How to run a session" },
-              { type: "steps", items: [
-                { title: "Tell it who you are calling", description: "Give it the scenario — absentee landlord, inherited property, someone who has already said no once. The more specific you are, the more useful the practice." },
-                { title: "Run the call properly", description: "Use the real script. Don't skip the opening because you've typed it a hundred times — the opening is the part that breaks under pressure." },
-                { title: "Make it harder", description: "Ask it to be sceptical, rushed, or hostile. Practising on an easy seller teaches you nothing you'll need." },
-                { title: "Ask for feedback at the end", description: "It will tell you where you lost control of the call. Bring that to your trainer rather than only your wins." }
-              ] },
-              { type: "divider" },
-              { type: "heading", level: 2, text: "If you're on a free ChatGPT account" },
-              { type: "paragraph", text: "Voice mode is not available on the free plan, so you can't speak to it the way you'd speak to a seller. That matters, because typing a good answer and saying one under pressure are different skills." },
-              { type: "callout", style: "warning", title: "The workaround", content: "Practise typed on your laptop to learn the structure, then say every answer out loud as you type it — do not practise silently. Many trainees find the mobile app easier for this, since talking to your phone feels closer to a real call. If you can afford the paid plan, voice mode is the single upgrade worth paying for on this programme." },
-              { type: "highlight-box", title: "This replaces nothing", content: "The AI does not know your market, your buyers or your trainer's standards. It is reps between sessions, not a substitute for them. Everything that counts still gets assessed live.", color: "purple" }
-            ] as RichContentBlock[],
-            meetingNote: "Your trainer shares their screen and walks through a live session during the physical training.",
           },
         ],
       },
@@ -2127,6 +2095,7 @@ export const curriculum: Week[] = [
           "Analyze real cold calls from YouTube",
           "Build your own personalized cold call opener",
           "Complete multiple practice rounds with increasing difficulty",
+          "Practise difficult sellers on demand with the Sales Trainer AI",
           "Submit 3 recorded cold call attempts for feedback",
         ],
         lessons: [
@@ -2270,6 +2239,37 @@ export const curriculum: Week[] = [
                 explanation: "Silence is powerful. After they say a number, pause. They'll often justify it, lower it, or give you more information about their flexibility.",
               },
             ],
+          },
+          {
+            id: "w2d4-sales-trainer-ai",
+            title: "Sales Trainer AI — Your Practice Partner",
+            duration: "15 min",
+            type: "reading",
+            description: "A Remote Roles training tool you can run anytime. Set it up once, then practise difficult calls on demand.",
+            heroImage: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=1200&h=600&fit=crop&q=80",
+            content: [
+              { type: "heading", level: 1, text: "Sales Trainer AI" },
+              { type: "paragraph", text: "This is a Remote Roles training tool, built for you and added to the programme. It plays the seller so you can practise without burning a real lead — and unlike a classmate, it will be as difficult as you ask it to be, at two in the morning, as many times as you want." },
+              { type: "callout", style: "key-takeaway", title: "What it's actually for", content: "Generating situations you haven't met yet. An angry landlord, a grieving son, someone who has already had four calls this week. You can spin up a complicated scenario in seconds and run it until you stop fumbling it." },
+              { type: "divider" },
+              { type: "heading", level: 2, text: "Open it" },
+              { type: "paragraph", text: "https://chatgpt.com/g/g-6812824395448191bae198e3bcd81465-sales-trainer-ai-prompt" },
+              { type: "callout", style: "pro-tip", title: "Pin it so you never hunt for that link again", content: "Open the link while signed in to ChatGPT. On desktop, click the chat name at the top of the conversation and choose Keep in sidebar — it then sits in your left-hand sidebar permanently. On mobile, tap the three dots at the top right and choose Keep in sidebar. Do this once, today, in the session. People who skip it never come back to the tool." },
+              { type: "divider" },
+              { type: "heading", level: 2, text: "How to run a session" },
+              { type: "steps", items: [
+                { title: "Tell it who you are calling", description: "Give it the scenario — absentee landlord, inherited property, someone who has already said no once. The more specific you are, the more useful the practice." },
+                { title: "Run the call properly", description: "Use the real script. Don't skip the opening because you've typed it a hundred times — the opening is the part that breaks under pressure." },
+                { title: "Make it harder", description: "Ask it to be sceptical, rushed, or hostile. Practising on an easy seller teaches you nothing you'll need." },
+                { title: "Ask for feedback at the end", description: "It will tell you where you lost control of the call. Bring that to your trainer rather than only your wins." }
+              ] },
+              { type: "divider" },
+              { type: "heading", level: 2, text: "If you're on a free ChatGPT account" },
+              { type: "paragraph", text: "Voice mode is not available on the free plan, so you can't speak to it the way you'd speak to a seller. That matters, because typing a good answer and saying one under pressure are different skills." },
+              { type: "callout", style: "warning", title: "The workaround", content: "Practise typed on your laptop to learn the structure, then say every answer out loud as you type it — do not practise silently. Many trainees find the mobile app easier for this, since talking to your phone feels closer to a real call. If you can afford the paid plan, voice mode is the single upgrade worth paying for on this programme." },
+              { type: "highlight-box", title: "This replaces nothing", content: "The AI does not know your market, your buyers or your trainer's standards. It is reps between sessions, not a substitute for them. Everything that counts still gets assessed live.", color: "purple" }
+            ] as RichContentBlock[],
+            meetingNote: "Your trainer shares their screen and walks through a live session during the physical training.",
           },
           {
             id: "w2d4-practice",

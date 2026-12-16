@@ -13,6 +13,10 @@ const TEXT_FIELDS = [
 const DATE_FIELDS = ["trained_on", "start_date"] as const;
 const ARRAY_FIELDS = ["skills", "tools", "languages"] as const;
 
+// Clamped to the same range the database constraint enforces, so a tampered
+// request fails here with a clear message rather than as a 500 from Postgres.
+const NUMBER_FIELDS = [["years_experience", 0, 20]] as const;
+
 /** GET — the signed-in trainee's own profile. */
 export async function GET() {
   const supabase = await createClient();
@@ -72,6 +76,13 @@ export async function PUT(request: NextRequest) {
             .filter(Boolean);
     }
   }
+  for (const [f, min, max] of NUMBER_FIELDS) {
+    if (f in body) {
+      const n = Number(body[f]);
+      row[f] = Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : null;
+    }
+  }
+
   if ("experience" in body) {
     const list = Array.isArray(body.experience) ? body.experience : [];
     row.experience = list

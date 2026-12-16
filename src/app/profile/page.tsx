@@ -15,6 +15,7 @@ type Experience = {
 
 type Form = {
   full_name: string;
+  years_experience: number;
   phone: string;
   whatsapp: string;
   country: string;
@@ -37,7 +38,8 @@ type Form = {
 };
 
 const EMPTY: Form = {
-  full_name: "", phone: "", whatsapp: "", country: "", city: "",
+  full_name: "", years_experience: 0,
+  phone: "", whatsapp: "", country: "", city: "",
   track: "", trained_on: "", headline: "", summary: "",
   skills: "", tools: "", languages: "",
   availability: "", start_date: "", setup: "",
@@ -59,6 +61,32 @@ const AVAILABILITY = [
   "Flexible / project based",
 ];
 
+// Offered as taps because typing these on a phone is what stops people
+// finishing the form. Anything missing can still be typed in.
+const COMMON_SKILLS = [
+  "Cold calling", "Appointment setting", "Objection handling", "Lead qualification",
+  "Follow-up", "CRM management", "Data entry", "Email outreach",
+  "Customer support", "Live chat", "Calendar management", "Admin support",
+];
+const COMMON_TOOLS = [
+  "HubSpot", "Monday.com", "Salesforce", "Slack", "Zoom", "Google Workspace",
+  "Microsoft 365", "Mojo Dialer", "CallTools", "Trello", "Asana", "Notion",
+];
+const COMMON_LANGUAGES = ["English", "Pidgin", "Yoruba", "Igbo", "Hausa", "French"];
+
+const SETUP_OPTIONS = [
+  "Laptop", "Headset with mic", "Fibre/broadband internet", "Backup internet (mobile data)",
+  "Power backup (inverter/generator)", "Quiet dedicated workspace", "Webcam", "Smartphone",
+];
+
+/** A role's length, stored as the sentence it will be read as. */
+function yearsLabel(n: number): string {
+  if (n === 0) return "Less than a year";
+  if (n === 1) return "1 year";
+  if (n >= 20) return "20+ years";
+  return `${n} years`;
+}
+
 const BLANK_ROLE: Experience = {
   title: "", company: "", industry: "", years: "", duties: "",
 };
@@ -69,6 +97,72 @@ function label(text: string, hint?: string) {
       <span className="text-xs font-semibold text-ink">{text}</span>
       {hint && <span className="ml-2 text-[11px] text-muted">{hint}</span>}
     </span>
+  );
+}
+
+
+/** Multi-select that stays compatible with the comma-separated storage. */
+function Chips({
+  options, value, onChange,
+}: { options: string[]; value: string; onChange: (next: string) => void }) {
+  const chosen = new Set(
+    value.split(",").map((v) => v.trim().toLowerCase()).filter(Boolean),
+  );
+  const toggle = (opt: string) => {
+    const current = value.split(",").map((v) => v.trim()).filter(Boolean);
+    const i = current.findIndex((v) => v.toLowerCase() === opt.toLowerCase());
+    if (i >= 0) current.splice(i, 1);
+    else current.push(opt);
+    onChange(current.join(", "));
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((opt) => {
+        const on = chosen.has(opt.toLowerCase());
+        return (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => toggle(opt)}
+            aria-pressed={on}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              on
+                ? "border-purple-500 bg-purple-600 text-white"
+                : "border-surface-dim bg-white text-muted hover:border-purple-300 hover:text-ink"
+            }`}
+          >
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Years, as a drag rather than a typed guess. */
+function YearsSlider({
+  value, onChange, max = 20,
+}: { value: number; onChange: (n: number) => void; max?: number }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between">
+        <span className="text-2xl font-bold text-ink">{yearsLabel(value)}</span>
+        <span className="text-[11px] text-muted">drag to change</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={max}
+        step={1}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-2 w-full accent-purple-600"
+      />
+      <div className="flex justify-between text-[10px] text-muted">
+        <span>under a year</span>
+        <span>{max}+</span>
+      </div>
+    </div>
   );
 }
 
@@ -97,6 +191,7 @@ export default function ProfilePage() {
     if (p) {
       setForm({
         full_name: p.full_name ?? "",
+        years_experience: p.years_experience ?? 0,
         phone: p.phone ?? "",
         whatsapp: p.whatsapp ?? "",
         country: p.country ?? "",
@@ -344,25 +439,44 @@ export default function ProfilePage() {
         {/* ── What you bring ──────────────────────────────── */}
         <section className="mt-5 rounded-2xl border border-surface-dim bg-white p-5">
           <h2 className="text-sm font-bold text-ink">What you bring</h2>
-          <div className="mt-4 grid gap-4">
-            <label className="block">
-              {label("Skills", "comma separated")}
-              <input className={inputClass} value={form.skills}
-                placeholder="Cold calling, objection handling, lead qualification"
+          <div className="mt-4 grid gap-6">
+            <div>
+              {label("Total years of work experience")}
+              <YearsSlider
+                value={form.years_experience}
+                onChange={(n) => set("years_experience", n)}
+              />
+              <p className="mt-1 text-[11px] text-muted">
+                All paid work, not only remote or sales.
+              </p>
+            </div>
+
+            <div>
+              {label("Skills", "tap what applies")}
+              <Chips options={COMMON_SKILLS} value={form.skills}
+                onChange={(v) => set("skills", v)} />
+              <input className={`${inputClass} mt-2`} value={form.skills}
+                placeholder="Anything else, separated by commas"
                 onChange={(e) => set("skills", e.target.value)} />
-            </label>
-            <label className="block">
-              {label("Tools", "comma separated")}
-              <input className={inputClass} value={form.tools}
-                placeholder="HubSpot, Monday.com, Salesforce, Mojo Dialer, Slack"
+            </div>
+
+            <div>
+              {label("Tools", "tap what you've used")}
+              <Chips options={COMMON_TOOLS} value={form.tools}
+                onChange={(v) => set("tools", v)} />
+              <input className={`${inputClass} mt-2`} value={form.tools}
+                placeholder="Anything else, separated by commas"
                 onChange={(e) => set("tools", e.target.value)} />
-            </label>
-            <label className="block">
-              {label("Languages", "comma separated")}
-              <input className={inputClass} value={form.languages}
-                placeholder="English, Yoruba"
+            </div>
+
+            <div>
+              {label("Languages")}
+              <Chips options={COMMON_LANGUAGES} value={form.languages}
+                onChange={(v) => set("languages", v)} />
+              <input className={`${inputClass} mt-2`} value={form.languages}
+                placeholder="Anything else, separated by commas"
                 onChange={(e) => set("languages", e.target.value)} />
-            </label>
+            </div>
           </div>
         </section>
 
@@ -383,12 +497,14 @@ export default function ProfilePage() {
               <input type="date" className={inputClass} value={form.start_date}
                 onChange={(e) => set("start_date", e.target.value)} />
             </label>
-            <label className="block sm:col-span-2">
+            <div className="sm:col-span-2">
               {label("Your working setup", "clients always ask")}
-              <textarea rows={3} className={`${inputClass} resize-y`} value={form.setup}
-                placeholder="Laptop and headset, fibre internet with a backup router, inverter for power cuts, quiet room."
+              <Chips options={SETUP_OPTIONS} value={form.setup}
+                onChange={(v) => set("setup", v)} />
+              <textarea rows={2} className={`${inputClass} resize-y mt-2`} value={form.setup}
+                placeholder="Tap above, or describe it in your own words"
                 onChange={(e) => set("setup", e.target.value)} />
-            </label>
+            </div>
           </div>
         </section>
 
@@ -460,7 +576,6 @@ export default function ProfilePage() {
                       ["title", "Job title", "Acquisitions caller"],
                       ["company", "Company", ""],
                       ["industry", "Industry", "Real estate"],
-                      ["years", "How long", "Jan 2024 – Aug 2025"],
                     ] as const).map(([key, lbl, ph]) => (
                       <label key={key} className="block">
                         {label(lbl)}
@@ -476,6 +591,20 @@ export default function ProfilePage() {
                         />
                       </label>
                     ))}
+                    <div className="block sm:col-span-2">
+                      {label("How long you were there")}
+                      <YearsSlider
+                        value={
+                          // Stored as a sentence; read the leading number back out.
+                          /^\d+/.test(role.years) ? parseInt(role.years, 10) : 0
+                        }
+                        onChange={(n) => {
+                          const next = [...form.experience];
+                          next[i] = { ...next[i], years: yearsLabel(n) };
+                          set("experience", next);
+                        }}
+                      />
+                    </div>
                     <label className="block sm:col-span-2">
                       {label("What you did")}
                       <textarea

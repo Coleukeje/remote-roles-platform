@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatName, validateName } from "@/lib/name-format";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { curriculum } from "@/data/curriculum";
@@ -20,6 +21,8 @@ export default function CertificatePage() {
   const [name, setName] = useState("");
   const [requesting, setRequesting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmedName, setConfirmedName] = useState("");
+  const [nameTouched, setNameTouched] = useState(false);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -37,7 +40,11 @@ export default function CertificatePage() {
     setCompleted(rows?.length ?? 0);
     setStatus((cert?.status as CertStatus) ?? "none");
     setCode(cert?.code ?? null);
-    setName((profile?.full_name as string) ?? (user.user_metadata?.full_name as string) ?? "");
+    const stored =
+      (profile?.full_name as string) ?? (user.user_metadata?.full_name as string) ?? "";
+    setName(stored);
+    // Seed the confirmation box with our best guess, already tidied up.
+    setConfirmedName((prev) => (prev ? prev : formatName(stored)));
     setLoading(false);
   }, []);
 
@@ -48,12 +55,20 @@ export default function CertificatePage() {
   async function request() {
     setRequesting(true);
     setMessage(null);
-    const res = await fetch("/api/certificate/request", { method: "POST" });
+    const res = await fetch("/api/certificate/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: confirmedName }),
+    });
     const json = await res.json();
     setMessage(json.message ?? json.error);
     if (res.ok) await load();
     setRequesting(false);
   }
+
+  // What the certificate will actually say, shown before they commit.
+  const printedName = formatName(confirmedName);
+  const nameProblem = validateName(confirmedName);
 
   const pct = Math.round((completed / TOTAL) * 100);
   const eligible = completed >= TOTAL;
@@ -135,14 +150,54 @@ export default function CertificatePage() {
             <>
               <h2 className="text-xl font-semibold text-ink">You have finished the programme</h2>
               <p className="mt-2 text-sm text-muted">
-                Request your certificate and a trainer will review it.
+                Check your name below, then request it. A trainer reviews the request
+                before the certificate is released.
               </p>
+
+              {/* A certificate is printed once. Reissuing means revoking the
+                  first, so the spelling is confirmed here rather than taken
+                  from whatever was typed at sign-up. */}
+              <div className="mt-5 rounded-2xl border border-surface-dim bg-surface p-5">
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Your full name, as it should be printed
+                </label>
+                <input
+                  value={confirmedName}
+                  onChange={(e) => {
+                    setConfirmedName(e.target.value);
+                    setNameTouched(true);
+                  }}
+                  className="w-full rounded-xl border border-surface-dim bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  placeholder="Amaka Obi"
+                />
+
+                {nameTouched && nameProblem ? (
+                  <p className="mt-2 text-xs text-red-600">{nameProblem}</p>
+                ) : (
+                  <p className="mt-3 text-xs text-muted">
+                    It will appear on the certificate as:{" "}
+                    <span className="font-semibold text-ink">
+                      {printedName || "—"}
+                    </span>
+                  </p>
+                )}
+
+                <p className="mt-3 text-[11px] text-muted leading-relaxed">
+                  Spelling and accents matter — this is printed exactly as shown and
+                  changing it later means cancelling this certificate and issuing a new one.
+                </p>
+              </div>
+
               <button
                 onClick={request}
-                disabled={requesting}
-                className="mt-5 inline-flex rounded-xl bg-purple-600 px-5 py-3 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-60"
+                disabled={requesting || Boolean(nameProblem)}
+                className="mt-5 inline-flex rounded-xl bg-purple-600 px-5 py-3 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {requesting ? "Requesting…" : "Request my certificate"}
+                {requesting
+                  ? "Requesting…"
+                  : nameProblem
+                    ? "Check your name first"
+                    : "Request my certificate"}
               </button>
             </>
           ) : (

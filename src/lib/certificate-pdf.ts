@@ -5,6 +5,7 @@ import {
   POPPINS_REGULAR,
   POPPINS_MEDIUM,
   RR_LOGO_PNG,
+  SIGNATURE_PNG,
   decodeAsset,
 } from "./certificate-assets";
 
@@ -105,7 +106,7 @@ export async function buildCertificatePdf(data: CertificateData): Promise<Uint8A
     color: rgb(1, 1, 1),
     rotate: degrees(90),
   });
-  page.drawText("remoteroles.online", {
+  page.drawText("remoteroleshub.com", {
     x: spine / 2 + 5.5,
     y: H - 150,
     size: 7.5,
@@ -175,6 +176,22 @@ export async function buildCertificatePdf(data: CertificateData): Promise<Uint8A
   const footY = 92;
   const leftX = spine + 86;
   const rightX = W - 86;
+
+  // Signature sits on the rule, not above it, so it reads as signed rather
+  // than as a pasted graphic. Skipped entirely when no image is supplied.
+  if (SIGNATURE_PNG) {
+    try {
+      const sig = await pdf.embedPng(decodeAsset(SIGNATURE_PNG));
+      const sigH = 34;
+      const sigW = (sig.width / sig.height) * sigH;
+      const maxW = 150;
+      const w = Math.min(sigW, maxW);
+      const h = (sig.height / sig.width) * w;
+      page.drawImage(sig, { x: leftX + 4, y: footY + 19, width: w, height: h });
+    } catch {
+      // A malformed signature must never cost someone their certificate.
+    }
+  }
 
   page.drawLine({ start: { x: leftX, y: footY + 16 }, end: { x: leftX + 170, y: footY + 16 }, thickness: 0.8, color: rgb(0.78, 0.74, 0.85) });
   page.drawText("Cole Ukeje", { x: leftX, y: footY, size: 11, font: label, color: INK });

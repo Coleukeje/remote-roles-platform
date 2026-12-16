@@ -24,3 +24,12 @@ export function decodeAsset(b64: string): Uint8Array {
     : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   return new Uint8Array(bin);
 }
+
+/* Founder's signature, drawn above the signature line on every certificate.
+ *
+ * Empty until a signature image is supplied; the generator checks for that
+ * and simply omits it, so an unsigned build still produces a valid
+ * certificate rather than failing. Replace with a base64 PNG — transparent
+ * background, dark ink, roughly 600x200 — to switch it on everywhere.
+ */
+export const SIGNATURE_PNG = "";

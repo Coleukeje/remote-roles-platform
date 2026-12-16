@@ -1,10 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkEligibility, generateCertificateCode } from "@/lib/certificates";
+import { formatName, validateName } from "@/lib/name-format";
 
 /** POST — ask for a certificate. Eligibility is recomputed here from the
  *  progress table; the browser's opinion of it is never trusted. */
-export async function POST() {
+export async function POST(request: Request) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -56,10 +57,28 @@ export async function POST() {
     .eq("id", user.id)
     .maybeSingle();
 
-  const recipientName =
+  // The trainee confirms the spelling before this is ever printed. A
+  // certificate with someone's name wrong is worse than no certificate,
+  // and reissuing one means revoking the first.
+  let submitted = "";
+  try {
+    const body = await request.json();
+    submitted = typeof body?.name === "string" ? body.name : "";
+  } catch {
+    /* no body: fall through to the stored name */
+  }
+
+  const fallback =
     (profile?.full_name ?? "").trim() ||
     (user.user_metadata?.full_name as string | undefined)?.trim() ||
-    (profile?.email ?? user.email ?? "Trainee").split("@")[0];
+    "";
+
+  const chosen = submitted.trim() || fallback;
+  const problem = validateName(chosen);
+  if (problem) {
+    return Response.json({ error: problem, needsName: true, suggestion: formatName(fallback) }, { status: 400 });
+  }
+  const recipientName = formatName(chosen);
 
   const { error } = await admin.from("certificates").insert({
     user_id: user.id,
@@ -74,9 +93,16 @@ export async function POST() {
     return Response.json({ error: error.message }, { status: 500 });
   }
 
+  // They have just told us how their name is spelled; it is the best copy
+  // we hold, so the profile takes it too.
+  if (recipientName !== (profile?.full_name ?? "")) {
+    await admin.from("profiles").update({ full_name: recipientName }).eq("id", user.id);
+  }
+
   return Response.json({
     success: true,
     status: "pending",
+    recipientName,
     message: "Requested. The team will review it and you'll be able to download it once approved.",
   });
 }

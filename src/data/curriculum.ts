@@ -2126,6 +2126,7 @@ export const curriculum: Week[] = [
               ] },
               { type: "callout", style: "warning", content: "Never use permission-seeking language like \"Is this a good time?\" or \"Do you have a minute?\" — go straight to business. Confidence earns attention." }
             ] as RichContentBlock[],
+            downloadFile: "cold-calling-introduction.pptx",
             meetingNote: "The instructor video is shown and discussed during the training meeting.",
           },
           {

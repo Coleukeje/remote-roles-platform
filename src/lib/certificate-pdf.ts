@@ -182,12 +182,11 @@ export async function buildCertificatePdf(data: CertificateData): Promise<Uint8A
   if (SIGNATURE_PNG) {
     try {
       const sig = await pdf.embedPng(decodeAsset(SIGNATURE_PNG));
-      const sigH = 34;
-      const sigW = (sig.width / sig.height) * sigH;
-      const maxW = 150;
-      const w = Math.min(sigW, maxW);
+      // Sized by width so it spans most of the rule beneath it, the way a
+      // signature actually sits; height follows the image's own ratio.
+      const w = 132;
       const h = (sig.height / sig.width) * w;
-      page.drawImage(sig, { x: leftX + 4, y: footY + 19, width: w, height: h });
+      page.drawImage(sig, { x: leftX + 6, y: footY + 20, width: w, height: h });
     } catch {
       // A malformed signature must never cost someone their certificate.
     }

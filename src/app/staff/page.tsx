@@ -972,7 +972,7 @@ export default function AdminPage() {
             <div className="px-5 py-4 border-b border-surface-dim">
               <h2 className="font-semibold text-ink">Certificate requests</h2>
               <p className="text-sm text-muted mt-1">
-                A trainee can only request one after completing every lesson. Approving
+                A trainee can request one once they are within 5 lessons of finishing. Approving
                 releases the PDF for download and makes the verification page public.
               </p>
               {certNote && <p className="text-sm text-purple-700 mt-2">{certNote}</p>}

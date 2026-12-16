@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   if (!eligibility.eligible) {
     return Response.json(
       {
-        error: `${eligibility.completed} of ${eligibility.total} lessons complete. Finish the programme first.`,
+        error: `${eligibility.completed} of ${eligibility.total} lessons complete. ${eligibility.remainingToUnlock} more and you can request it.`,
         ...eligibility,
       },
       { status: 400 },

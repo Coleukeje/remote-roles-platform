@@ -54,7 +54,7 @@ export default function VerifyLookupPage() {
 
           <p className="mt-6 border-t border-purple-100 pt-5 text-xs text-muted">
             Certificates are issued by Remote Roles Hub only after a trainee completes
-            every lesson of the programme and a trainer approves the result.
+            the programme and a trainer approves the result.
           </p>
         </div>
       </div>

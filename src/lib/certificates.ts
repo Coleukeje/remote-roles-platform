@@ -14,11 +14,24 @@ export function allLessonIds(): string[] {
 
 export const TOTAL_LESSONS = allLessonIds().length;
 
+/**
+ * How many lessons someone may leave unfinished and still be certified.
+ *
+ * Demanding every single one meant a trainee who had done 93 of 94 was
+ * blocked by a single video — usually one that wouldn't load, or a lesson
+ * they'd covered live in a meeting. That isn't a standards question, it's
+ * an admin trap. A small allowance keeps the bar meaningful while letting
+ * the near-finished through.
+ */
+export const ALLOWED_MISSING = 5;
+
 export type Eligibility = {
   completed: number;
   total: number;
   eligible: boolean;
   missing: string[];
+  allowedMissing: number;
+  remainingToUnlock: number;
 };
 
 export function checkEligibility(completedIds: string[]): Eligibility {
@@ -28,8 +41,11 @@ export function checkEligibility(completedIds: string[]): Eligibility {
   return {
     completed: required.length - missing.length,
     total: required.length,
-    eligible: missing.length === 0,
+    eligible: missing.length <= ALLOWED_MISSING,
     missing,
+    allowedMissing: ALLOWED_MISSING,
+    // What they still have to clear before the request opens up.
+    remainingToUnlock: Math.max(0, missing.length - ALLOWED_MISSING),
   };
 }
 

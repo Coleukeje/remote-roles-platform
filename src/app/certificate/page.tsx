@@ -5,6 +5,7 @@ import { formatName, validateName } from "@/lib/name-format";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { curriculum } from "@/data/curriculum";
+import { ALLOWED_MISSING } from "@/lib/certificates";
 
 const TOTAL = curriculum.reduce(
   (s, w) => s + w.days.reduce((sd, d) => sd + d.lessons.length, 0),
@@ -71,7 +72,7 @@ export default function CertificatePage() {
   const nameProblem = validateName(confirmedName);
 
   const pct = Math.round((completed / TOTAL) * 100);
-  const eligible = completed >= TOTAL;
+  const eligible = completed >= TOTAL - ALLOWED_MISSING;
 
   if (loading) {
     return (
@@ -90,7 +91,7 @@ export default function CertificatePage() {
 
         <h1 className="mt-6 text-3xl font-semibold text-ink">Your certificate</h1>
         <p className="mt-2 text-muted">
-          Issued once you have completed every lesson and a member of the team has approved it.
+          Issued once you have worked through the programme and a member of the team has approved it.
         </p>
 
         {/* Progress */}
@@ -109,7 +110,9 @@ export default function CertificatePage() {
           </div>
           {!eligible && (
             <p className="mt-3 text-sm text-muted">
-              {TOTAL - completed} lesson{TOTAL - completed === 1 ? "" : "s"} to go.
+              {TOTAL - ALLOWED_MISSING - completed} more lesson
+              {TOTAL - ALLOWED_MISSING - completed === 1 ? "" : "s"} and you can request
+              your certificate.
             </p>
           )}
         </section>
@@ -204,7 +207,7 @@ export default function CertificatePage() {
             <>
               <h2 className="text-xl font-semibold text-ink">Not yet</h2>
               <p className="mt-2 text-sm text-muted">
-                The certificate unlocks when every lesson is ticked off, including the
+                The certificate unlocks once you are within a few lessons of the end, including the
                 roleplay sign-offs your trainer confirms in the live sessions.
               </p>
               <Link

@@ -79,7 +79,11 @@ export async function POST(request: NextRequest) {
   const eligibility = checkEligibility((rows ?? []).map((r) => r.lesson_id as string));
   if (!eligibility.eligible) {
     return Response.json(
-      { error: `Not approved — ${eligibility.completed} of ${eligibility.total} lessons are complete.` },
+      {
+        error:
+          `Not approved — ${eligibility.completed} of ${eligibility.total} lessons are complete, ` +
+          `which is more than the ${eligibility.allowedMissing} that can be left unfinished.`,
+      },
       { status: 400 },
     );
   }

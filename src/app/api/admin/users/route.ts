@@ -22,7 +22,38 @@ export async function GET() {
       return Response.json({ error: error.message }, { status: 500 });
     }
 
-    return Response.json({ users: profiles });
+    // Talent Pool state, so staff can see who has reached HR without asking.
+    // A separate read rather than a join: PostgREST can only embed across a
+    // declared foreign key, and trainee_profiles points at auth.users, not at
+    // profiles. Two reads of a few dozen rows is not worth a schema change.
+    const { data: talent } = await admin
+      .from("trainee_profiles")
+      .select("user_id, full_name, talent_synced_at, talent_sync_error");
+
+    const byUser = new Map(
+      (talent ?? []).map((t) => [t.user_id as string, t]),
+    );
+
+    const users = (profiles ?? []).map((p) => {
+      const t = byUser.get(p.id as string);
+      // Four states, because they need four different responses: chase the
+      // trainee, chase HR, fix the data, or nothing.
+      const talent_state = !t
+        ? "no_profile"
+        : t.talent_sync_error
+          ? "error"
+          : t.talent_synced_at
+            ? "synced"
+            : "pending";
+      return {
+        ...p,
+        talent_state,
+        talent_synced_at: t?.talent_synced_at ?? null,
+        talent_sync_error: t?.talent_sync_error ?? null,
+      };
+    });
+
+    return Response.json({ users });
   } catch (error) {
     console.error("Admin users error:", error);
     return Response.json({ error: "Failed to fetch users" }, { status: 500 });

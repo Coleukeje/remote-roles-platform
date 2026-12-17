@@ -37,12 +37,59 @@ export type TalentPayload = {
   resume_url?: string | null;
   linkedin?: string | null;
   photo_url?: string | null;
+  years_experience?: number | null;
   experience?: unknown[];
 };
 
 export type SyncOutcome =
   | { ok: true; withPhoto: boolean }
   | { ok: false; error: string };
+
+/**
+ * Keys the team portal's function may not know yet. Sent on the first attempt,
+ * dropped on the retry, so a column landing on their side needs no deploy here.
+ */
+const NEWER_KEYS = ["photo_url", "years_experience"] as const;
+
+/**
+ * The team portal stores an experience entry's `years` as a number, so a
+ * free-text duration ("24 months") makes the whole push fail on a numeric
+ * cast — which is how one real profile was lost. The form now writes a plain
+ * number, but older rows hold phrases typed by hand, and nothing stops a
+ * future import from doing the same. Coerce here, at the one place everything
+ * leaves for the team side, rather than trusting what is already stored.
+ *
+ * Months are converted rather than dropped: "24 months" is real experience
+ * and rounding it to 2 years is closer to the truth than sending nothing.
+ */
+function yearsToNumber(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  const s = v.trim().toLowerCase();
+  const m = s.match(/\d+(?:\.\d+)?/);
+  if (!m) return null;
+  const n = Number.parseFloat(m[0]);
+  if (!Number.isFinite(n) || n < 0) return null;
+  // "18 months" -> 1.5. Anything else is read as years.
+  const asYears = /month/.test(s) ? n / 12 : n;
+  return Math.round(asYears * 10) / 10;
+}
+
+/** Normalize each role so a bad duration can't take the whole profile down. */
+function normalizeExperience(entries: unknown[]): unknown[] {
+  return entries.map((entry) => {
+    if (!entry || typeof entry !== "object") return entry;
+    const role = { ...(entry as Record<string, unknown>) };
+    if ("years" in role) {
+      const n = yearsToNumber(role.years);
+      // An unreadable duration is omitted, not guessed: the rest of the role
+      // is still worth sending.
+      if (n === null) delete role.years;
+      else role.years = n;
+    }
+    return role;
+  });
+}
 
 async function callRpc(payload: Record<string, unknown>) {
   const res = await fetch(`${TEAM_URL}/rest/v1/rpc/submit_talent_profile`, {
@@ -83,9 +130,9 @@ async function callRpc(payload: Record<string, unknown>) {
  * Best-effort push. Never throws — the caller has already saved the profile
  * locally and a failure here must not lose the trainee's work.
  *
- * `photo_url` is newer than the function on the team side. Rather than
- * coordinate a deploy, send it and fall back to a payload without it if the
- * function rejects the key. Once the column lands, the first attempt sticks.
+ * Some keys are newer than the function on the team side. Rather than
+ * coordinate a deploy, send them and retry once without them if the function
+ * rejects the payload. Once the columns land, the first attempt sticks.
  */
 export async function syncToTalentPool(
   payload: TalentPayload,
@@ -107,9 +154,14 @@ export async function syncToTalentPool(
     const first = await callRpc(full);
     if (first.ok) return { ok: true, withPhoto: Boolean(payload.photo_url) };
 
-    if (payload.photo_url) {
-      const { photo_url: _drop, ...withoutPhoto } = full;
-      const second = await callRpc(withoutPhoto);
+    // Only retry for a fault on our side. A P0001 is the team portal telling
+    // the trainee something ("Add your full name"); dropping keys won't help
+    // and the second call would just overwrite the useful message.
+    const hasNewerKeys = NEWER_KEYS.some((k) => k in full);
+    if (!first.userFacing && hasNewerKeys) {
+      const trimmed = { ...full };
+      for (const k of NEWER_KEYS) delete trimmed[k];
+      const second = await callRpc(trimmed);
       if (second.ok) return { ok: true, withPhoto: false };
       return {
         ok: false,
@@ -160,6 +212,10 @@ export function toTalentPayload(
     resume_url: str("resume_url"),
     linkedin: str("linkedin"),
     photo_url: str("photo_url"),
-    experience: Array.isArray(row.experience) ? (row.experience as unknown[]) : [],
+    years_experience:
+      typeof row.years_experience === "number" ? row.years_experience : null,
+    experience: normalizeExperience(
+      Array.isArray(row.experience) ? (row.experience as unknown[]) : [],
+    ),
   };
 }

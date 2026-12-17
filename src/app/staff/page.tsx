@@ -13,6 +13,8 @@ type UserProfile = {
   access_level: "free" | "full";
   role?: "student" | "admin";
   payment_status: string;
+  talent_state?: "synced" | "pending" | "error" | "no_profile";
+  talent_sync_error?: string | null;
   payment_reference: string | null;
   paid_at: string | null;
   invited_by: string | null;
@@ -132,8 +134,57 @@ type CertificateRow = {
   approved_at: string | null;
 };
 
+/**
+ * Where this trainee stands with the HR Talent Pool.
+ *
+ * "No profile" is the common case and the important one: it is not a failure
+ * of the sync, it means the person never filled the form in, and no amount of
+ * re-pushing will change that. It reads grey rather than red for that reason.
+ */
+function TalentBadge({ user }: { user: UserProfile }) {
+  const state = user.talent_state ?? "no_profile";
+
+  if (state === "synced") {
+    return (
+      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-green-100 text-green-700">
+        In pool
+      </span>
+    );
+  }
+
+  if (state === "error") {
+    return (
+      <span
+        className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700 cursor-help"
+        title={user.talent_sync_error ?? "The talent pool refused this profile."}
+      >
+        Rejected
+      </span>
+    );
+  }
+
+  if (state === "pending") {
+    return (
+      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">
+        Not pushed
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="text-[11px] px-2.5 py-1 rounded-full bg-surface-dim text-muted"
+      title="This trainee has not filled in their profile yet. Only they can do that."
+    >
+      No profile
+    </span>
+  );
+}
+
 export default function AdminPage() {
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [backfilling, setBackfilling] = useState(false);
+  const [backfillResult, setBackfillResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -198,6 +249,42 @@ export default function AdminPage() {
       setLoading(false);
     }
   }, []);
+
+  /**
+   * Re-send stored profiles the pool refused or never received. This cannot
+   * reach anyone who has not filled the form in, so the wording after a run
+   * says what actually moved rather than claiming the pool is now complete.
+   */
+  const runBackfill = useCallback(async () => {
+    setBackfilling(true);
+    setBackfillResult(null);
+    try {
+      const res = await fetch("/api/admin/talent-backfill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ retryFailedOnly: false }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBackfillResult(data.error || "The backfill failed.");
+        return;
+      }
+      const { synced, failed } = data.summary ?? {};
+      const stillFailing = (data.results ?? [])
+        .filter((r: { status: string }) => r.status === "failed")
+        .map((r: { email: string; detail?: string }) => `${r.email}: ${r.detail}`)
+        .slice(0, 5);
+      setBackfillResult(
+        `Pushed ${synced}. ${failed} still failing.` +
+          (stillFailing.length ? ` — ${stillFailing.join("; ")}` : ""),
+      );
+      await fetchUsers();
+    } catch {
+      setBackfillResult("Couldn't reach the server.");
+    } finally {
+      setBackfilling(false);
+    }
+  }, [fetchUsers]);
 
   const fetchCertificates = useCallback(async () => {
     try {
@@ -407,6 +494,14 @@ export default function AdminPage() {
   const selectedUser = users.find((u) => u.id === selected);
   const fullAccessCount = users.filter((u) => u.access_level === "full").length;
   const paidCount = users.filter((u) => u.payment_status === "paid").length;
+  const trainees = users.filter((u) => u.role !== "admin");
+  const inPoolCount = trainees.filter((u) => u.talent_state === "synced").length;
+  const noProfileCount = trainees.filter(
+    (u) => (u.talent_state ?? "no_profile") === "no_profile",
+  ).length;
+  const poolProblemCount = trainees.filter(
+    (u) => u.talent_state === "error" || u.talent_state === "pending",
+  ).length;
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "users", label: "Users", count: users.length },
@@ -524,6 +619,41 @@ export default function AdminPage() {
                 </div>
               )}
 
+              {!loading && (
+                <div className="mb-4 p-4 bg-white border border-surface-dim rounded-xl">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <p className="text-sm text-ink">
+                      <span className="font-bold">{inPoolCount}</span> of{" "}
+                      <span className="font-bold">{trainees.length}</span>{" "}
+                      trainees are in the HR Talent Pool.
+                    </p>
+                    {noProfileCount > 0 && (
+                      <p className="text-sm text-muted">
+                        <span className="font-bold text-ink">
+                          {noProfileCount}
+                        </span>{" "}
+                        {noProfileCount === 1 ? "has" : "have"} not filled in a
+                        profile yet — only they can do that.
+                      </p>
+                    )}
+                    {poolProblemCount > 0 && (
+                      <button
+                        onClick={runBackfill}
+                        disabled={backfilling}
+                        className="text-xs font-bold text-white bg-purple-600 px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
+                      >
+                        {backfilling
+                          ? "Pushing..."
+                          : `Retry ${poolProblemCount} to Talent Pool`}
+                      </button>
+                    )}
+                  </div>
+                  {backfillResult && (
+                    <p className="mt-3 text-sm text-muted">{backfillResult}</p>
+                  )}
+                </div>
+              )}
+
               {loading ? (
                 <div className="bg-white border border-surface-dim rounded-xl p-8 text-center">
                   <p className="text-sm text-muted">Loading users...</p>
@@ -544,6 +674,9 @@ export default function AdminPage() {
                         </th>
                         <th className="text-left text-[10px] font-bold text-muted uppercase tracking-wider px-5 py-3">
                           Payment
+                        </th>
+                        <th className="text-left text-[10px] font-bold text-muted uppercase tracking-wider px-5 py-3">
+                          Talent Pool
                         </th>
                         <th className="text-left text-[10px] font-bold text-muted uppercase tracking-wider px-5 py-3">
                           Joined
@@ -620,6 +753,9 @@ export default function AdminPage() {
                                       ? "Invited"
                                       : "None"}
                               </span>
+                            </td>
+                            <td className="px-5 py-3">
+                              <TalentBadge user={u} />
                             </td>
                             <td className="px-5 py-3">
                               <span className="text-xs text-muted">

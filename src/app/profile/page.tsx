@@ -9,7 +9,8 @@ type Experience = {
   title: string;
   company: string;
   industry: string;
-  years: string;
+  /** Years at this role. Older saved rows hold a phrase ("24 months"). */
+  years: number | string;
   duties: string;
 };
 
@@ -80,6 +81,17 @@ const SETUP_OPTIONS = [
 ];
 
 /** A role's length, stored as the sentence it will be read as. */
+/** Read a stored duration back for the slider, old phrasings included. */
+function roleYears(v: number | string | null | undefined): number {
+  if (typeof v === "number") return Number.isFinite(v) ? Math.round(v) : 0;
+  if (typeof v !== "string") return 0;
+  const m = v.toLowerCase().match(/\d+(?:\.\d+)?/);
+  if (!m) return 0;
+  const n = Number.parseFloat(m[0]);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(/month/.test(v.toLowerCase()) ? n / 12 : n);
+}
+
 function yearsLabel(n: number): string {
   if (n === 0) return "Less than a year";
   if (n === 1) return "1 year";
@@ -88,7 +100,7 @@ function yearsLabel(n: number): string {
 }
 
 const BLANK_ROLE: Experience = {
-  title: "", company: "", industry: "", years: "", duties: "",
+  title: "", company: "", industry: "", years: 0, duties: "",
 };
 
 function label(text: string, hint?: string) {
@@ -594,13 +606,12 @@ export default function ProfilePage() {
                     <div className="block sm:col-span-2">
                       {label("How long you were there")}
                       <YearsSlider
-                        value={
-                          // Stored as a sentence; read the leading number back out.
-                          /^\d+/.test(role.years) ? parseInt(role.years, 10) : 0
-                        }
+                        value={roleYears(role.years)}
                         onChange={(n) => {
                           const next = [...form.experience];
-                          next[i] = { ...next[i], years: yearsLabel(n) };
+                          // Store the number, not the label: the talent pool
+                          // casts this to numeric and a phrase breaks the push.
+                          next[i] = { ...next[i], years: n };
                           set("experience", next);
                         }}
                       />

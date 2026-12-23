@@ -32,6 +32,7 @@ type Form = {
   start_date: string;
   setup: string;
   vocaroo_url: string;
+  loom_url: string;
   resume_url: string;
   linkedin: string;
   photo_url: string;
@@ -44,7 +45,7 @@ const EMPTY: Form = {
   track: "", trained_on: "", headline: "", summary: "",
   skills: "", tools: "", languages: "",
   availability: "", start_date: "", setup: "",
-  vocaroo_url: "", resume_url: "", linkedin: "", photo_url: "",
+  vocaroo_url: "", loom_url: "", resume_url: "", linkedin: "", photo_url: "",
   experience: [],
 };
 
@@ -219,6 +220,7 @@ export default function ProfilePage() {
         start_date: p.start_date ?? "",
         setup: p.setup ?? "",
         vocaroo_url: p.vocaroo_url ?? "",
+        loom_url: p.loom_url ?? "",
         resume_url: p.resume_url ?? "",
         linkedin: p.linkedin ?? "",
         photo_url: p.photo_url ?? "",
@@ -524,14 +526,21 @@ export default function ProfilePage() {
         <section className="mt-5 rounded-2xl border border-surface-dim bg-white p-5">
           <h2 className="text-sm font-bold text-ink">Evidence</h2>
           <p className="mt-1 text-[11px] text-muted">
-            The voice recording does more work than anything else on this page.
+            The voice recording does more work than anything else on this page. A short Loom video
+            showing your screen and how you work puts you even further ahead.
           </p>
           <div className="mt-4 grid gap-4">
             <label className="block">
-              {label("Voice recording", "Vocaroo or Loom link")}
-              <input className={inputClass} value={form.vocaroo_url}
-                placeholder="https://vocaroo.com/…"
+              {label("Voice recording", "Vocaroo link")}
+              <input className={inputClass} value={form.vocaroo_url} type="url"
+                placeholder="https://voca.ro/…"
                 onChange={(e) => set("vocaroo_url", e.target.value)} />
+            </label>
+            <label className="block">
+              {label("Video walkthrough", "Loom link")}
+              <input className={inputClass} value={form.loom_url} type="url"
+                placeholder="https://www.loom.com/share/…"
+                onChange={(e) => set("loom_url", e.target.value)} />
             </label>
             <label className="block">
               {label("Resume link", "Google Drive or Dropbox")}

@@ -34,6 +34,7 @@ export type TalentPayload = {
   start_date?: string | null;
   setup?: string | null;
   vocaroo_url?: string | null;
+  loom_url?: string | null;
   resume_url?: string | null;
   linkedin?: string | null;
   photo_url?: string | null;
@@ -209,6 +210,7 @@ export function toTalentPayload(
     start_date: str("start_date"),
     setup: str("setup"),
     vocaroo_url: str("vocaroo_url"),
+    loom_url: str("loom_url"),
     resume_url: str("resume_url"),
     linkedin: str("linkedin"),
     photo_url: str("photo_url"),

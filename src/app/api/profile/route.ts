@@ -7,7 +7,7 @@ const TEXT_FIELDS = [
   "full_name", "phone", "whatsapp", "country", "city",
   "track", "headline", "summary",
   "availability", "setup",
-  "vocaroo_url", "resume_url", "linkedin", "photo_url",
+  "vocaroo_url", "loom_url", "resume_url", "linkedin", "photo_url",
 ] as const;
 
 const DATE_FIELDS = ["trained_on", "start_date"] as const;
